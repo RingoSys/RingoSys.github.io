@@ -117,7 +117,7 @@ async function readPosts(sourcePath, privateSource) {
     }
 
     if (!isRecord(fields)) throw new Error(`${source} 的文章信息需为 YAML 映射。`);
-    const { title, description, date, tags: legacyTags, visibility, demo } = fields;
+    const { title, description, date, tags: customTags, visibility, demo } = fields;
     const category = folderCategory ?? fields.category;
     if (!nonemptyString(title) || !nonemptyString(description)) {
       throw new Error(`${source} 需要填写标题和摘要。`);
@@ -126,7 +126,7 @@ async function readPosts(sourcePath, privateSource) {
       throw new Error(`${source} 的类别应为以下值之一：${Object.keys(categoryLabels).join('、')}。`);
     }
     if (!isCalendarDate(date)) throw new Error(`${source} 的日期应为有效的 YYYY-MM-DD。`);
-    if (!folderCategory && legacyTags !== undefined && (!Array.isArray(legacyTags) || !legacyTags.every(nonemptyString))) {
+    if (customTags !== undefined && (!Array.isArray(customTags) || !customTags.every(nonemptyString))) {
       throw new Error(`${source} 的标签应为字符串列表。`);
     }
     if (!['public', 'private'].includes(visibility)) {
@@ -145,9 +145,10 @@ async function readPosts(sourcePath, privateSource) {
       throw new Error(`${source} 是公开文章，需要填写正文并关闭 demo。`);
     }
 
+    const normalizedTags = customTags?.map((tag) => tag.trim());
     const tags = folderCategory
-      ? [...new Set(folders)]
-      : (legacyTags?.map((tag) => tag.trim()) ?? [category]);
+      ? [...new Set([...folders, ...(normalizedTags ?? [])])]
+      : (normalizedTags ?? [category]);
     const metadata = {
       slug,
       title: title.trim(),
